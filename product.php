@@ -3,6 +3,18 @@ require_once 'includes/session.php';
 require_once 'includes/db.php';
 require_once 'includes/csrf.php';
 
+// Check if user is admin (for view-only mode)
+$is_admin_view_mode = false;
+if (isset($_SESSION['user_id'])) {
+    $user_id = $_SESSION['user_id'];
+    $admin_check = $conn->prepare("SELECT is_admin FROM user WHERE id = ?");
+    $admin_check->bind_param('i', $user_id);
+    $admin_check->execute();
+    $admin_result = $admin_check->get_result();
+    $admin_data = $admin_result ? $admin_result->fetch_assoc() : null;
+    $is_admin_view_mode = ($admin_data && $admin_data['is_admin'] == 1);
+}
+
 // Lấy các tham số filter
 $search = isset($_GET['search']) && trim($_GET['search']) !== '' ? trim($_GET['search']) : '';
 $category = isset($_GET['category']) ? trim($_GET['category']) : '';
@@ -912,7 +924,8 @@ if (!empty($category)) {
                             </div>
                         </a>
                         
-                        <!-- Actions - Hover -->
+                        <!-- Actions - Hover (Hidden for admin view mode) -->
+                        <?php if (!$is_admin_view_mode): ?>
                         <div class="product-actions-hover">
                             <form method="POST" action="add_to_cart.php" style="display: flex; gap: 10px; width: 100%;" onclick="event.stopPropagation();">
                                 <?php echo getCSRFTokenField(); ?>
@@ -923,6 +936,7 @@ if (!empty($category)) {
                                 </button>
                             </form>
                         </div>
+                        <?php endif; ?>
                     </div>
                 <?php endwhile; ?>
             </div>

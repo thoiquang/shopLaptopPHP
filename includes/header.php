@@ -40,6 +40,18 @@ if ($check_categories && $check_categories->num_rows > 0) {
 
 // Lấy địa điểm hiện tại (từ session hoặc mặc định)
 $current_location = isset($_SESSION['user_location']) ? $_SESSION['user_location'] : 'Hồ Chí Minh';
+
+// Check if user is admin (for view-only mode)
+$is_admin_view_mode = false;
+if (isset($_SESSION['user_id'])) {
+    $user_id = $_SESSION['user_id'];
+    $admin_check = $conn->prepare("SELECT is_admin FROM user WHERE id = ?");
+    $admin_check->bind_param('i', $user_id);
+    $admin_check->execute();
+    $admin_result = $admin_check->get_result();
+    $admin_data = $admin_result ? $admin_result->fetch_assoc() : null;
+    $is_admin_view_mode = ($admin_data && $admin_data['is_admin'] == 1);
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -253,7 +265,8 @@ $current_location = isset($_SESSION['user_location']) ? $_SESSION['user_location
                 </form>
             </div>
 
-            <!-- Shopping Cart -->
+            <!-- Shopping Cart (Hidden for admin view mode) -->
+            <?php if (!$is_admin_view_mode): ?>
             <a href="cart.php" class="header-cart">
                 <i class="fas fa-shopping-cart" style="font-size: 20px;"></i>
                 <span>Giỏ hàng</span>
@@ -261,39 +274,67 @@ $current_location = isset($_SESSION['user_location']) ? $_SESSION['user_location
                     <span class="header-cart-badge"><?php echo $cart_count; ?></span>
                 <?php endif; ?>
             </a>
+            <?php endif; ?>
 
             <!-- User Profile -->
             <div class="header-dropdown" id="user-dropdown">
                 <?php if (isset($_SESSION['user_id'])): ?>
                     <button class="header-user" onclick="toggleDropdown('user-dropdown')">
                         <i class="fas fa-user-circle" style="font-size: 20px;"></i>
-                        <span class="header-user-name"><?php echo htmlspecialchars($_SESSION['username'] ?? 'Tài khoản'); ?></span>
+                        <span class="header-user-name">
+                            <?php 
+                            if ($is_admin_view_mode) {
+                                echo htmlspecialchars($_SESSION['username'] ?? 'Admin') . ' <span style="font-size: 12px; color: #999;">(Admin View)</span>';
+                            } else {
+                                echo htmlspecialchars($_SESSION['username'] ?? 'Tài khoản');
+                            }
+                            ?>
+                        </span>
                         <i class="fas fa-chevron-down"></i>
                     </button>
                     <div class="header-dropdown-menu user-dropdown-menu">
-                        <div class="user-dropdown-header">
-                            <?php echo htmlspecialchars($_SESSION['username']); ?>
-                        </div>
-                        <a href="user.php" class="user-dropdown-item">
-                            <i class="fas fa-user"></i>
-                            Thông tin tài khoản
-                        </a>
-                        <a href="addresses.php" class="user-dropdown-item">
-                            <i class="fas fa-map-marker-alt"></i>
-                            Địa chỉ giao hàng
-                        </a>
-                        <a href="history.php" class="user-dropdown-item">
-                            <i class="fas fa-history"></i>
-                            Đơn hàng của tôi
-                        </a>
-                        <a href="wishlist.php" class="user-dropdown-item">
-                            <i class="fas fa-heart"></i>
-                            Sản phẩm yêu thích
-                        </a>
-                        <a href="logout.php" class="user-dropdown-item">
-                            <i class="fas fa-sign-out-alt"></i>
-                            Đăng xuất
-                        </a>
+                        <?php if ($is_admin_view_mode): ?>
+                            <!-- Admin View Mode - Only show admin options -->
+                            <div class="user-dropdown-header">
+                                <?php echo htmlspecialchars($_SESSION['username']); ?> <span style="color: #999; font-size: 11px;">(Admin)</span>
+                            </div>
+                            <div style="padding: 10px 15px; background: #fff3cd; border-bottom: 1px solid #eee; font-size: 12px; color: #856404;">
+                                <i class="fas fa-info-circle"></i> Chế độ xem admin - Chỉ xem, không thể mua hàng
+                            </div>
+                            <a href="admin/index.php" class="user-dropdown-item">
+                                <i class="fas fa-tachometer-alt"></i>
+                                Quay về trang admin
+                            </a>
+                            <a href="logout.php" class="user-dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i>
+                                Đăng xuất
+                            </a>
+                        <?php else: ?>
+                            <!-- Normal User Mode -->
+                            <div class="user-dropdown-header">
+                                <?php echo htmlspecialchars($_SESSION['username']); ?>
+                            </div>
+                            <a href="user.php" class="user-dropdown-item">
+                                <i class="fas fa-user"></i>
+                                Thông tin tài khoản
+                            </a>
+                            <a href="addresses.php" class="user-dropdown-item">
+                                <i class="fas fa-map-marker-alt"></i>
+                                Địa chỉ giao hàng
+                            </a>
+                            <a href="history.php" class="user-dropdown-item">
+                                <i class="fas fa-history"></i>
+                                Đơn hàng của tôi
+                            </a>
+                            <a href="wishlist.php" class="user-dropdown-item">
+                                <i class="fas fa-heart"></i>
+                                Sản phẩm yêu thích
+                            </a>
+                            <a href="logout.php" class="user-dropdown-item">
+                                <i class="fas fa-sign-out-alt"></i>
+                                Đăng xuất
+                            </a>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <a href="login.php" class="header-user">

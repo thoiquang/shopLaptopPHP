@@ -3,6 +3,18 @@ require_once 'includes/session.php';
 require_once 'includes/db.php';
 require_once 'includes/csrf.php';
 
+// Check if user is admin (for view-only mode)
+$is_admin_view_mode = false;
+if (isset($_SESSION['user_id'])) {
+    $user_id = $_SESSION['user_id'];
+    $admin_check = $conn->prepare("SELECT is_admin FROM user WHERE id = ?");
+    $admin_check->bind_param('i', $user_id);
+    $admin_check->execute();
+    $admin_result = $admin_check->get_result();
+    $admin_data = $admin_result ? $admin_result->fetch_assoc() : null;
+    $is_admin_view_mode = ($admin_data && $admin_data['is_admin'] == 1);
+}
+
 $product_id = isset($_GET['id']) ? intval($_GET['id']) : null;
 
 if (!$product_id) {
@@ -641,7 +653,8 @@ if (isset($_SESSION['user_id'])) {
                     <span>Còn hàng - Giao hàng nhanh 24-48 giờ</span>
                 </div>
 
-                <!-- Add to Cart Form -->
+                <!-- Add to Cart Form (Hidden for admin view mode) -->
+                <?php if (!$is_admin_view_mode): ?>
                 <form method="POST" action="add_to_cart.php" style="margin-bottom: var(--space-lg);">
                     <?php echo getCSRFTokenField(); ?>
                     <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
@@ -661,6 +674,15 @@ if (isset($_SESSION['user_id'])) {
                         <i class="fas fa-shopping-cart"></i> Thêm vào Giỏ Hàng
                     </button>
                 </form>
+                <?php else: ?>
+                <div style="padding: 20px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; margin-bottom: var(--space-lg); text-align: center;">
+                    <i class="fas fa-info-circle" style="color: #856404; font-size: 24px; margin-bottom: 10px;"></i>
+                    <p style="color: #856404; margin: 0; font-weight: 500;">Chế độ xem Admin - Không thể mua hàng</p>
+                    <a href="admin/index.php" class="btn btn-secondary" style="margin-top: 15px;">
+                        <i class="fas fa-tachometer-alt"></i> Quay về trang Admin
+                    </a>
+                </div>
+                <?php endif; ?>
 
                 <button class="btn btn-secondary btn-lg" id="wishlist-btn" onclick="toggleWishlist(<?php echo $product_id; ?>)" style="width: 100%; margin-bottom: var(--space-lg);">
                     <i class="<?php echo $in_wishlist ? 'fas' : 'far'; ?> fa-heart"></i> 
